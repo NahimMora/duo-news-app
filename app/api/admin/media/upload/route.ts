@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminKey } from '@/lib/api-auth';
-import { cloudinaryClient } from '@/lib/cloudinary';
 import { prisma } from '@/lib/db';
+import { resolveR2Folder, uploadToR2 } from '@/lib/r2';
 
-const MAX_UPLOAD_SIZE = 8 * 1024 * 1024;
+const MAX_IMAGE_UPLOAD_SIZE = 12 * 1024 * 1024;
+const MAX_VIDEO_UPLOAD_SIZE = 120 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   const auth = requireAdminKey(req);
@@ -19,52 +20,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 });
   }
 
-  if (file.size > MAX_UPLOAD_SIZE) {
+  const folder = resolveR2Folder(formData.get('folder'), file.type);
+  const isVideo = file.type.startsWith('video/');
+  const maxSize = isVideo ? MAX_VIDEO_UPLOAD_SIZE : MAX_IMAGE_UPLOAD_SIZE;
+
+  if (file.size > maxSize) {
     return NextResponse.json(
-      { error: 'Archivo demasiado grande (máx. 8MB)' },
+      { error: `Archivo demasiado grande (max. ${Math.round(maxSize / 1024 / 1024)}MB)` },
       { status: 400 }
     );
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  const folder = process.env.CLOUDINARY_FOLDER ?? 'Duo';
-
-  const uploadResult = await new Promise<{
-    secure_url: string;
-    width: number;
-    height: number;
-    bytes: number;
-  }>((resolve, reject) => {
-    const stream = cloudinaryClient.uploader.upload_stream(
-      {
-        folder,
-        resource_type: 'image',
-      },
-      (error, result) => {
-        if (error || !result) {
-          reject(error ?? new Error('No se pudo subir la imagen'));
-          return;
-        }
-        resolve({
-          secure_url: result.secure_url,
-          width: result.width,
-          height: result.height,
-          bytes: result.bytes,
-        });
-      }
-    );
-    stream.end(buffer);
-  });
+  const uploadResult = await uploadToR2({ file, buffer, folder });
 
   const media = await prisma.media.create({
     data: {
-      url: uploadResult.secure_url,
+      url: uploadResult.url,
       alt: typeof alt === 'string' ? alt : null,
-      width: uploadResult.width,
-      height: uploadResult.height,
-      size: uploadResult.bytes,
+      size: uploadResult.size,
     },
   });
 
-  return NextResponse.json({ data: media }, { status: 201 });
+  return NextResponse.json({ data: { ...media, storageKey: uploadResult.key } }, { status: 201 });
 }

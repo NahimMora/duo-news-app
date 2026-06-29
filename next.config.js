@@ -24,7 +24,11 @@ const nextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'res.cloudinary.com',
+        hostname: 'pub-e5677b066c7440c097c7fdd752ac42ec.r2.dev',
+      },
+      {
+        protocol: 'https',
+        hostname: 'media.duonoticiasok.com',
       },
     ],
     dangerouslyAllowSVG: true,
