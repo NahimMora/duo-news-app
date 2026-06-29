@@ -1,0 +1,14 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: tonews-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tonews
+      POSTGRES_PASSWORD: tonews_password
+      POSTGRES_DB: tonews_db
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "55432:5432"

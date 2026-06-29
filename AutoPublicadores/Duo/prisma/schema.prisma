@@ -1,0 +1,312 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  viewer
+}
+
+enum UserStatus {
+  active
+  inactive
+}
+
+enum NewsCategory {
+  politics
+  sports
+  technology
+  entertainment
+  world
+  business
+  health
+}
+
+enum RobotsDirective {
+  index_follow
+  noindex_follow
+  index_nofollow
+  noindex_nofollow
+}
+
+enum OgType {
+  article
+}
+
+enum TwitterCard {
+  summary_large_image
+}
+
+enum MetricCategory {
+  market
+  interest
+}
+
+enum SubscriberStatus {
+  active
+  unsubscribed
+}
+
+enum AdPlacement {
+  header
+  sidebar
+  inline
+  footer
+}
+
+enum AdProvider {
+  custom
+  google
+}
+
+model User {
+  id        String     @id @default(uuid())
+  name      String
+  email     String     @unique
+  emailVerified DateTime?
+  passwordHash String?
+  role      UserRole   @default(viewer)
+  status    UserStatus @default(active)
+  image     String?
+  avatarUrl String?
+  createdAt DateTime   @default(now())
+  lastLogin DateTime?
+
+  articles  Article[]
+  comments  Comment[]
+  accounts  Account[]
+  sessions  Session[]
+}
+
+model Article {
+  id           String         @id @default(uuid())
+  title        String
+  slug         String         @unique
+  tag          String?
+  source       String?
+  sourceId     String?
+  sourceUrl    String?
+  description  String
+  content      String
+  category     NewsCategory
+  isActive     Boolean        @default(true)
+  isBreaking   Boolean        @default(false)
+  isHero       Boolean        @default(false)
+  isFeatured   Boolean        @default(false)
+  publishedAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  author       User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  authorId     String
+
+  coverImage   Media?         @relation("CoverImage", fields: [coverImageId], references: [id], onDelete: SetNull)
+  coverImageId String?
+
+  gallery      ArticleMedia[]
+  comments     Comment[]
+  seo          SEO?
+  statsDaily   StatsDaily[]
+
+  @@index([category])
+  @@index([isActive])
+  @@index([publishedAt])
+  @@unique([source, sourceId])
+}
+
+model Media {
+  id        String         @id @default(uuid())
+  url       String
+  alt       String?
+  width     Int?
+  height    Int?
+  size      Int?
+  createdAt DateTime       @default(now())
+
+  coverFor  Article[]      @relation("CoverImage")
+  gallery   ArticleMedia[]
+  seoOg     SEO?           @relation("OgImage")
+  seoTw     SEO?           @relation("TwitterImage")
+}
+
+model ArticleMedia {
+  id        String   @id @default(uuid())
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String
+  media     Media    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  mediaId   String
+  order     Int
+
+  @@unique([articleId, order])
+  @@index([articleId])
+}
+
+model Comment {
+  id          String   @id @default(uuid())
+  article     Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId   String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId      String
+  content     String
+  isAnonymous Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([articleId])
+}
+
+model BreakingNewsConfig {
+  id         String   @id @default("singleton")
+  articleIds String[]
+  updatedAt  DateTime @updatedAt
+}
+
+model SEO {
+  id              String          @id @default(uuid())
+  article         Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId       String          @unique
+
+  metaTitle       String?
+  metaDescription String?
+  canonicalUrl    String?
+  robots          RobotsDirective @default(index_follow)
+
+  ogTitle         String?
+  ogDescription   String?
+  ogType          OgType          @default(article)
+  ogSiteName      String?
+  ogLocale        String?         @default("es_ES")
+  ogImage         Media?          @relation("OgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
+  ogImageId       String?         @unique
+  ogImageAlt      String?
+  ogImageWidth    Int?
+  ogImageHeight   Int?
+  ogImageType     String?
+
+  twitterCard        TwitterCard @default(summary_large_image)
+  twitterTitle       String?
+  twitterDescription String?
+  twitterImage       Media?      @relation("TwitterImage", fields: [twitterImageId], references: [id], onDelete: SetNull)
+  twitterImageId     String?      @unique
+  twitterSite        String?
+  twitterCreator     String?
+
+  publishedTime   DateTime?
+  modifiedTime    DateTime?
+  keywords        String?
+}
+
+model StatsDaily {
+  id        String   @id @default(uuid())
+  date      DateTime
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleId String?
+  views     Int      @default(0)
+  ctr       Float    @default(0)
+
+  @@index([date])
+  @@unique([date, articleId])
+}
+
+model Metric {
+  id        String         @id @default(uuid())
+  label     String
+  value     String
+  change    String?
+  unit      String?
+  category  MetricCategory
+  isActive  Boolean        @default(true)
+  order     Int            @default(0)
+  sourceUrl String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model AdSlot {
+  id        String      @id @default(uuid())
+  name      String
+  placement AdPlacement
+  provider  AdProvider  @default(custom)
+  imageUrl  String?
+  linkUrl   String?
+  html      String?
+  googleSlot String?
+  googleFormat String?
+  googleResponsive Boolean @default(true)
+  isActive  Boolean     @default(true)
+  order     Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([placement])
+  @@index([provider])
+  @@index([isActive])
+}
+
+model NewsletterSubscriber {
+  id        String           @id @default(uuid())
+  email     String           @unique
+  name      String?
+  status    SubscriberStatus @default(active)
+  source    String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model ApiKey {
+  id         String     @id @default(uuid())
+  name       String
+  token      String     @unique
+  status     UserStatus @default(active)
+  createdAt  DateTime   @default(now())
+  lastUsedAt DateTime?
+}
+
+model Account {
+  id                String  @id @default(uuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

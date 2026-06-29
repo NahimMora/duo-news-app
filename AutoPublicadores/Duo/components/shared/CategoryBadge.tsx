@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge';
-import { NewsCategory } from '@/lib/types';
+import { NewsCategory, NEWS_CATEGORY_LABELS } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface CategoryBadgeProps {
@@ -14,7 +14,7 @@ const categoryColors: Record<NewsCategory, string> = {
   entertainment: 'bg-pink-600 hover:bg-pink-700 text-white',
   world: 'bg-orange-600 hover:bg-orange-700 text-white',
   business: 'bg-yellow-600 hover:bg-yellow-700 text-white',
-  health: 'bg-red-600 hover:bg-red-700 text-white',
+  health: 'bg-accent-red hover:bg-accent-redDark text-white',
 };
 
 const sizeClasses = {
@@ -32,7 +32,7 @@ export function CategoryBadge({ category, size = 'sm' }: CategoryBadgeProps) {
         sizeClasses[size]
       )}
     >
-      {category}
+      {NEWS_CATEGORY_LABELS[category]}
     </Badge>
   );
 }

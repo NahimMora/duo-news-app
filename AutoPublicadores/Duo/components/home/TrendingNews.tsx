@@ -6,18 +6,25 @@ import { ArrowRight } from 'lucide-react';
 interface TrendingNewsProps {
   articles: NewsArticle[];
   title?: string;
+  href?: string;
+  ctaLabel?: string;
 }
 
-export function TrendingNews({ articles, title = 'Trending News' }: TrendingNewsProps) {
+export function TrendingNews({
+  articles,
+  title = 'Noticias en tendencia',
+  href = '/news',
+  ctaLabel = 'Ver más',
+}: TrendingNewsProps) {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-heading font-bold text-text-primary">{title}</h2>
         <Link
-          href="/news"
+          href={href}
           className="flex items-center gap-2 text-accent-red hover:text-accent-redDark transition-colors font-semibold"
         >
-          See More
+          {ctaLabel}
           <ArrowRight className="w-5 h-5" />
         </Link>
       </div>
