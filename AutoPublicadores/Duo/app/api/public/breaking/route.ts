@@ -18,9 +18,10 @@ export async function GET(req: NextRequest) {
     OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
   };
 
-  const articles = config?.articleIds?.length
+  const articleIds = config?.articleIds as string[] | null | undefined;
+  const articles = articleIds?.length
     ? await prisma.article.findMany({
-        where: { id: { in: config.articleIds }, ...publicVisibility },
+        where: { id: { in: articleIds }, ...publicVisibility },
         select: { id: true, title: true, slug: true },
       })
     : await prisma.article.findMany({

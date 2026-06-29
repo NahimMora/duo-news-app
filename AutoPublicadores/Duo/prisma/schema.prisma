@@ -1,11 +1,11 @@
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/prisma"
-  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -71,11 +71,11 @@ model User {
   name      String
   email     String     @unique
   emailVerified DateTime?
-  passwordHash String?
+  passwordHash String?   @db.Text
   role      UserRole   @default(viewer)
   status    UserStatus @default(active)
-  image     String?
-  avatarUrl String?
+  image     String?    @db.Text
+  avatarUrl String?    @db.Text
   createdAt DateTime   @default(now())
   lastLogin DateTime?
 
@@ -90,11 +90,11 @@ model Article {
   title        String
   slug         String         @unique
   tag          String?
-  source       String?
-  sourceId     String?
-  sourceUrl    String?
-  description  String
-  content      String
+  source       String?        @db.VarChar(191)
+  sourceId     String?        @db.VarChar(191)
+  sourceUrl    String?        @db.Text
+  description  String         @db.Text
+  content      String         @db.LongText
   category     NewsCategory
   isActive     Boolean        @default(true)
   isBreaking   Boolean        @default(false)
@@ -123,8 +123,8 @@ model Article {
 
 model Media {
   id        String         @id @default(uuid())
-  url       String
-  alt       String?
+  url       String         @db.Text
+  alt       String?        @db.Text
   width     Int?
   height    Int?
   size      Int?
@@ -154,7 +154,7 @@ model Comment {
   articleId   String
   user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   userId      String
-  content     String
+  content     String   @db.LongText
   isAnonymous Boolean  @default(false)
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -164,7 +164,7 @@ model Comment {
 
 model BreakingNewsConfig {
   id         String   @id @default("singleton")
-  articleIds String[]
+  articleIds Json
   updatedAt  DateTime @updatedAt
 }
 
@@ -174,12 +174,12 @@ model SEO {
   articleId       String          @unique
 
   metaTitle       String?
-  metaDescription String?
-  canonicalUrl    String?
+  metaDescription String?  @db.Text
+  canonicalUrl    String?  @db.Text
   robots          RobotsDirective @default(index_follow)
 
   ogTitle         String?
-  ogDescription   String?
+  ogDescription   String?  @db.Text
   ogType          OgType          @default(article)
   ogSiteName      String?
   ogLocale        String?         @default("es_ES")
@@ -192,7 +192,7 @@ model SEO {
 
   twitterCard        TwitterCard @default(summary_large_image)
   twitterTitle       String?
-  twitterDescription String?
+  twitterDescription String?  @db.Text
   twitterImage       Media?      @relation("TwitterImage", fields: [twitterImageId], references: [id], onDelete: SetNull)
   twitterImageId     String?      @unique
   twitterSite        String?
@@ -200,7 +200,7 @@ model SEO {
 
   publishedTime   DateTime?
   modifiedTime    DateTime?
-  keywords        String?
+  keywords        String?  @db.Text
 }
 
 model StatsDaily {
@@ -224,7 +224,7 @@ model Metric {
   category  MetricCategory
   isActive  Boolean        @default(true)
   order     Int            @default(0)
-  sourceUrl String?
+  sourceUrl String?  @db.Text
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
@@ -237,9 +237,9 @@ model AdSlot {
   name      String
   placement AdPlacement
   provider  AdProvider  @default(custom)
-  imageUrl  String?
-  linkUrl   String?
-  html      String?
+  imageUrl  String?      @db.Text
+  linkUrl   String?      @db.Text
+  html      String?      @db.LongText
   googleSlot String?
   googleFormat String?
   googleResponsive Boolean @default(true)
@@ -278,12 +278,12 @@ model Account {
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String?
-  access_token      String?
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String?
+  id_token          String?  @db.Text
   session_state     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
