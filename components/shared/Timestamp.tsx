@@ -10,7 +10,8 @@ interface TimestampProps {
 }
 
 export function Timestamp({ date, format = 'relative', showIcon = false, className }: TimestampProps) {
-  const displayTime = format === 'relative' ? formatRelativeTime(date) : date.toLocaleDateString();
+  const displayTime =
+    format === 'relative' ? formatRelativeTime(date) : date.toLocaleDateString('es-ES');
 
   return (
     <div className={cn('flex items-center gap-1 text-sm text-text-secondary', className)}>

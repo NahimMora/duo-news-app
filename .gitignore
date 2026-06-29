@@ -13,6 +13,12 @@
 # production
 /build
 
+# generated artifacts
+/generated/
+
+# local debug/reference dumps
+/reffers/
+
 # misc
 .DS_Store
 *.pem
@@ -23,7 +29,12 @@ yarn-debug.log*
 yarn-error.log*
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
+
+# local server logs
+.next-*.log
 
 # vercel
 .vercel

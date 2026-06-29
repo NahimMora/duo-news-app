@@ -2,9 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { NewsArticle } from '@/lib/types';
-import { CategoryBadge } from '@/components/shared/CategoryBadge';
-import { Timestamp } from '@/components/shared/Timestamp';
 import { cn } from '@/lib/utils';
+import { TagBadge } from '@/components/shared/TagBadge';
 
 interface NewsCardProps {
   article: NewsArticle;
@@ -13,8 +12,16 @@ interface NewsCardProps {
 
 export function NewsCard({ article, variant = 'default' }: NewsCardProps) {
   return (
-    <Link href={`/news/${article.id}`}>
-      <Card className={cn('card-hover overflow-hidden bg-background-secondary border-gray-800', variant === 'compact' && 'h-full')}>
+    <Link
+      href={`/news/${article.slug ?? article.id}`}
+      className="block h-full focus-visible:outline-none focus-visible:ring-0"
+    >
+      <Card
+        className={cn(
+          'card-hover h-full overflow-hidden bg-background-secondary/80 border border-transparent shadow-md shadow-black/20 hover:shadow-xl hover:shadow-black/30 flex flex-col',
+          variant === 'compact' && 'h-full'
+        )}
+      >
         <div className="relative aspect-video w-full overflow-hidden">
           <Image
             src={article.imageUrl}
@@ -24,17 +31,18 @@ export function NewsCard({ article, variant = 'default' }: NewsCardProps) {
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
         </div>
-        <CardContent className="p-4 space-y-3">
+        <CardContent className="p-4 flex flex-col gap-3 flex-1">
           <div className="flex items-center gap-2">
-            <CategoryBadge category={article.category} />
-            <Timestamp date={article.timestamp} />
+            {article.tag && <TagBadge tag={article.tag} />}
           </div>
           <h3 className="text-card-title text-text-primary text-truncate-2 font-heading">
             {article.title}
           </h3>
-          <p className="text-body text-text-secondary text-truncate-3">
-            {article.description}
-          </p>
+          {article.description ? (
+            <p className="text-sm text-text-secondary text-truncate-2">
+              {article.description}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
     </Link>
