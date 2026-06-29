@@ -24,7 +24,6 @@ export const metadata: Metadata = {
 };
 
 export default async function NewsPage() {
-  // Get all unique categories
   const categories: NewsCategory[] = [
     'politics',
     'sports',
@@ -34,7 +33,12 @@ export default async function NewsPage() {
     'business',
     'health',
   ];
-  const articles = await getPublishedArticles({ limit: 30 });
+  let articles: PublicArticleListItem[] = [];
+  try {
+    articles = await getPublishedArticles({ limit: 30 });
+  } catch {
+    /* DB not ready yet */
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">

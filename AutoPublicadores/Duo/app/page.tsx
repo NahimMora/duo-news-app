@@ -20,15 +20,32 @@ export const dynamic = "force-dynamic";
 export const revalidate = 30;
 
 export default async function Home() {
-  const [news, mostRead, interestMetrics, headerAds, sidebarAds, inlineAds] =
-    await Promise.all([
-      getPublishedArticles({ limit: 60 }),
-      getMostReadArticles(3),
-      getMetricsByCategory("interest"),
-      getActiveAds("header"),
-      getActiveAds("sidebar"),
-      getActiveAds("inline"),
-    ]);
+  let news: PublicArticleListItem[] = [];
+  let mostRead: PublicArticleListItem[] = [];
+  let interestMetrics: Awaited<ReturnType<typeof getMetricsByCategory>> = [];
+  let headerAds: Awaited<ReturnType<typeof getActiveAds>> = [];
+  let sidebarAds: Awaited<ReturnType<typeof getActiveAds>> = [];
+  let inlineAds: Awaited<ReturnType<typeof getActiveAds>> = [];
+
+  try {
+    [news, mostRead, interestMetrics, headerAds, sidebarAds, inlineAds] =
+      await Promise.all([
+        getPublishedArticles({ limit: 60 }),
+        getMostReadArticles(3),
+        getMetricsByCategory("interest"),
+        getActiveAds("header"),
+        getActiveAds("sidebar"),
+        getActiveAds("inline"),
+      ]);
+  } catch {
+    return (
+      <div className="container mx-auto px-4 py-20 text-center">
+        <p className="text-text-tertiary text-lg">
+          Sitio en configuración, volvé en unos minutos.
+        </p>
+      </div>
+    );
+  }
 
   if (!news.length) {
     return (
